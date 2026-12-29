@@ -1,0 +1,904 @@
+/* ==========================================================================
+   SprintPulse — Design System & Layout (Unit 2)
+   Marker Black (#191919) + Lime (#87E64B) + Soft Serve (#FFF5ED)
+   Strictly zero frameworks, zero CDNs, zero inline styles.
+   ========================================================================== */
+
+/* 1. Design Tokens (60-30-10 Warm Peach Cream System)
+   Defining tokens on :root keeps every color, radius, and transition in one
+   place so theme updates never require hunting through selectors. */
+:root {
+  /* 60% Canvas — warm peach cream */
+  --bg-canvas: #FFE8D6;
+
+  /* 30% Surfaces — stepped warm cream/white tones create crisp depth */
+  --bg-surface: #FFF3E8;
+  --bg-elevated: #FFFFFF;
+  --bg-hover: #F5DCC8;
+
+  /* 10% Primary Accent — high-energy lime paired with #191919 text */
+  --accent-primary: #87E64B;
+  --accent-primary-hover: #77D63B;
+  --accent-deep: #1A4200;
+  --accent-pop: #B037A6;
+
+  /* Borders & Hairlines */
+  --border-subtle: #E2CBB8;
+  --border-strong: #CCB29D;
+
+  /* Typography Colors — previous Marker Black canvas becomes primary text */
+  --text-primary: #191919;
+  --text-muted: #5C4D42;
+  --text-on-accent: #191919;
+
+  /* Semantic / Priority States (tuned for crisp contrast on light surfaces) */
+  --priority-high: #B91C1C;
+  --priority-medium: #B45309;
+  --priority-low: #2F6E08;
+  --danger-bg: #FEE2E2;
+  --danger-border: #FCA5A5;
+  --danger-text: #991B1B;
+
+  /* Typography Scale — PolySans first, clean geometric grotesk fallbacks (no CDN) */
+  --font-sans: 'PolySans', 'Space Grotesk', 'Plus Jakarta Sans',
+               -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+  /* Radii & Spacing */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+
+  /* Motion — fast and crisp rather than sluggish */
+  --transition: 160ms ease;
+
+  /* Layout Width */
+  --container-max: 1240px;
+}
+
+/* 2. Base Reset & Accessibility Guards */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+/* Guarantee the HTML hidden attribute always wins over display: flex / grid */
+[hidden] {
+  display: none !important;
+}
+
+html {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  min-height: 100vh;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+}
+
+img {
+  display: block;
+  max-width: 100%;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  border: 1px solid transparent;
+  background: none;
+  transition: background-color var(--transition),
+              border-color var(--transition),
+              color var(--transition),
+              transform var(--transition);
+}
+
+/* Crisp keyboard focus ring so navigation works cleanly without a mouse */
+:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+}
+
+/* Tight tracking on headings gives that editorial, human-crafted look */
+h1,
+h2,
+h3 {
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  font-weight: 700;
+}
+
+a {
+  color: var(--text-muted);
+  text-decoration: none;
+  transition: color var(--transition);
+}
+
+a:hover {
+  color: var(--accent-primary);
+}
+
+/* 3. Shared Brand & Button Primitives */
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.brand img {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+  background-color: var(--accent-primary);
+}
+
+.brand-name {
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--text-primary);
+}
+
+.btn-capsule {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.75rem 1.75rem;
+  border-radius: var(--radius-pill);
+  font-weight: 600;
+  font-size: 0.95rem;
+  min-width: 132px;
+}
+
+/* 4. Global Error Banner (#error-banner) */
+#error-banner {
+  position: fixed;
+  top: 1rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 100;
+  width: min(680px, calc(100% - 2rem));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.85rem 1rem 0.85rem 1.25rem;
+  background-color: var(--danger-bg);
+  border: 1px solid var(--danger-border);
+  border-radius: var(--radius-md);
+  color: var(--danger-text);
+  font-size: 0.925rem;
+}
+
+#error-dismiss-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-pill);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+  line-height: 1;
+  color: var(--danger-text);
+}
+
+#error-dismiss-btn:hover {
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+/* 5. View 1 — Landing Page (#landing-view) */
+#landing-view {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.landing-hero {
+  position: relative;
+  background-color: var(--bg-surface);
+  border-bottom: 1px solid var(--border-subtle);
+  padding: 1.5rem 2rem 4.75rem;
+}
+
+.landing-nav {
+  max-width: var(--container-max);
+  margin: 0 auto 3.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.hero-content {
+  max-width: var(--container-max);
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: 3rem;
+  align-items: center;
+}
+
+.hero-copy {
+  order: 1;
+}
+
+.hero-copy h1 {
+  font-size: clamp(2.6rem, 5.2vw, 4.4rem);
+  color: var(--text-primary);
+  margin-bottom: 1.125rem;
+}
+
+.hero-copy p {
+  font-size: 1.15rem;
+  color: var(--text-muted);
+  max-width: 46ch;
+  line-height: 1.6;
+}
+
+.hero-media {
+  order: 2;
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+#hero-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+}
+
+/* Overlapping action seam bridging the hero surface and canvas below */
+.hero-actions {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translate(-50%, 50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.45rem;
+  background-color: var(--bg-canvas);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-pill);
+}
+
+#landing-login-btn {
+  background-color: var(--accent-primary);
+  color: var(--text-on-accent);
+}
+
+#landing-login-btn:hover {
+  background-color: var(--accent-primary-hover);
+  transform: translateY(-1px);
+}
+
+#landing-signup-btn {
+  background-color: var(--bg-elevated);
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+#landing-signup-btn:hover {
+  border-color: var(--accent-primary);
+  color: var(--accent-primary);
+  transform: translateY(-1px);
+}
+
+/* 2-Column Split Showcase */
+.showcase {
+  max-width: var(--container-max);
+  width: 100%;
+  margin: 0 auto;
+  padding: 5.5rem 2rem 4.5rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 3rem;
+  align-items: start;
+}
+
+.showcase-copy h2 {
+  font-size: clamp(1.75rem, 3vw, 2.35rem);
+  margin-bottom: 1rem;
+}
+
+.showcase-copy p {
+  font-size: 1.05rem;
+  color: var(--text-muted);
+  max-width: 48ch;
+  line-height: 1.65;
+}
+
+.showcase-preview {
+  display: grid;
+  gap: 1rem;
+}
+
+.preview-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 1.25rem 1.5rem;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  transition: border-color var(--transition), transform var(--transition);
+}
+
+.preview-card:hover {
+  border-color: var(--border-strong);
+  transform: translateY(-2px);
+}
+
+.preview-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent-primary);
+}
+
+.preview-value {
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.preview-meta {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+/* Landing Footer */
+.landing-footer {
+  margin-top: auto;
+  border-top: 1px solid var(--border-subtle);
+  padding: 1.5rem 2rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.landing-footer > p,
+.footer-links {
+  max-width: var(--container-max);
+}
+
+.footer-links {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+/* 6. View 2 — Auth Screen (#auth-view) */
+#auth-view {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+  background-color: var(--bg-canvas);
+}
+
+.auth-card {
+  width: min(440px, 100%);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 2rem;
+}
+
+#back-to-landing-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+  margin-bottom: 1.5rem;
+  padding: 0.25rem 0;
+}
+
+#back-to-landing-btn:hover {
+  color: var(--text-primary);
+}
+
+#auth-heading {
+  font-size: 1.65rem;
+  margin-bottom: 1.25rem;
+}
+
+/* Segmented Pill Tabs */
+.auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.35rem;
+  padding: 0.3rem;
+  background-color: var(--bg-canvas);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-pill);
+  margin-bottom: 1.5rem;
+}
+
+.auth-tabs button {
+  padding: 0.55rem 1rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.auth-tabs button[aria-selected="true"] {
+  background-color: var(--accent-primary);
+  color: var(--text-on-accent);
+}
+
+.auth-tabs button[aria-selected="false"]:hover {
+  color: var(--text-primary);
+}
+
+/* Shared Form Styles (Auth + Create Issue Modal) */
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-bottom: 1rem;
+}
+
+.form-group label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.form-group input,
+.form-group select,
+.form-group textarea {
+  width: 100%;
+  padding: 0.7rem 0.9rem;
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font-size: 0.95rem;
+  transition: border-color var(--transition), background-color var(--transition);
+}
+
+.form-group textarea {
+  resize: vertical;
+  min-height: 96px;
+}
+
+.form-group input:hover,
+.form-group select:hover,
+.form-group textarea:hover {
+  border-color: var(--border-strong);
+}
+
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
+  outline: none;
+  border-color: var(--accent-primary);
+}
+
+#auth-submit-btn {
+  width: 100%;
+  margin-top: 0.5rem;
+  padding: 0.8rem 1.5rem;
+  border-radius: var(--radius-pill);
+  background-color: var(--accent-primary);
+  color: var(--text-on-accent);
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+#auth-submit-btn:hover {
+  background-color: var(--accent-primary-hover);
+}
+
+/* 7. View 3 — Main Dashboard (#app-view) */
+#app-view {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 1.5rem;
+  padding: 1rem 1.75rem;
+  background-color: var(--bg-surface);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+/* Live Counter Pills — tabular-nums stops digits jumping when counts change */
+.counters {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.counter-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.4rem 0.85rem;
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-pill);
+  font-size: 0.825rem;
+}
+
+.counter-label {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.counter-value {
+  color: var(--text-primary);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Filters & Topbar Actions */
+.topbar-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.filter-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.filter-group label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.filter-group select {
+  padding: 0.45rem 0.75rem;
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-pill);
+  color: var(--text-primary);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.filter-group select:hover {
+  border-color: var(--border-strong);
+}
+
+#new-issue-btn {
+  padding: 0.52rem 1.15rem;
+  border-radius: var(--radius-pill);
+  background-color: var(--accent-primary);
+  color: var(--text-on-accent);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+#new-issue-btn:hover {
+  background-color: var(--accent-primary-hover);
+}
+
+#logout-btn {
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius-pill);
+  border-color: var(--border-subtle);
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+#logout-btn:hover {
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+  background-color: var(--bg-elevated);
+}
+
+/* 3-Column CSS Grid Kanban Board
+   minmax(0, 1fr) prevents long issue titles from stretching one column wider than others. */
+.kanban-board {
+  flex: 1;
+  width: 100%;
+  max-width: var(--container-max);
+  margin: 0 auto;
+  padding: 1.75rem;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.kanban-column {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 1rem;
+  min-height: 440px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.column-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.25rem 0.25rem 0.75rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.column-header h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+/* Subtle lane status dot using ::before avoids extra DOM markup */
+.kanban-column[data-status="OPEN"] .column-header h2::before,
+.kanban-column[data-status="IN_PROGRESS"] .column-header h2::before,
+.kanban-column[data-status="RESOLVED"] .column-header h2::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  flex-shrink: 0;
+}
+
+.kanban-column[data-status="OPEN"] .column-header h2::before {
+  background-color: var(--text-muted);
+}
+
+.kanban-column[data-status="IN_PROGRESS"] .column-header h2::before {
+  background-color: var(--priority-medium);
+}
+
+.kanban-column[data-status="RESOLVED"] .column-header h2::before {
+  background-color: var(--accent-primary);
+}
+
+.column-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 22px;
+  padding: 0 0.45rem;
+  border-radius: var(--radius-pill);
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.issue-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  flex: 1;
+}
+
+/* Ready-to-use Issue Card styles for Unit 3 rendering */
+.issue-card {
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 0.95rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  transition: border-color var(--transition), transform var(--transition);
+}
+
+.issue-card:hover {
+  border-color: var(--border-strong);
+  transform: translateY(-1px);
+}
+
+.issue-card h3 {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.issue-card p {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.issue-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.priority-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.18rem 0.6rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border: 1px solid transparent;
+}
+
+.priority-badge.high {
+  color: var(--priority-high);
+  border-color: rgba(248, 113, 113, 0.35);
+  background-color: rgba(248, 113, 113, 0.12);
+}
+
+.priority-badge.medium {
+  color: var(--priority-medium);
+  border-color: rgba(251, 191, 36, 0.35);
+  background-color: rgba(251, 191, 36, 0.12);
+}
+
+.priority-badge.low {
+  color: var(--priority-low);
+  border-color: rgba(47, 110, 8, 0.3);
+  background-color: rgba(135, 230, 75, 0.22);
+}
+
+/* 8. Create Issue Modal (<dialog id="issue-modal">) */
+dialog#issue-modal {
+  width: min(500px, calc(100% - 2rem));
+  margin: auto;
+  padding: 0;
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+}
+
+/* Native ::backdrop dims the board without extra wrapper divs */
+dialog#issue-modal::backdrop {
+  background-color: rgba(25, 25, 25, 0.45);
+}
+
+#issue-form {
+  padding: 1.75rem;
+}
+
+#issue-modal-heading {
+  font-size: 1.35rem;
+  margin-bottom: 1.25rem;
+}
+
+.modal-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.65rem;
+  margin-top: 1.25rem;
+}
+
+#cancel-issue-btn {
+  padding: 0.6rem 1.25rem;
+  border-radius: var(--radius-pill);
+  border-color: var(--border-subtle);
+  color: var(--text-muted);
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+#cancel-issue-btn:hover {
+  background-color: var(--bg-elevated);
+  color: var(--text-primary);
+}
+
+#create-issue-submit-btn {
+  padding: 0.62rem 1.35rem;
+  border-radius: var(--radius-pill);
+  background-color: var(--accent-primary);
+  color: var(--text-on-accent);
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+#create-issue-submit-btn:hover {
+  background-color: var(--accent-primary-hover);
+}
+
+/* 9. Responsive Breakpoints */
+@media (max-width: 960px) {
+  .hero-content,
+  .showcase {
+    grid-template-columns: 1fr;
+    gap: 2rem;
+  }
+
+  .hero-copy {
+    order: 1;
+  }
+
+  .hero-media {
+    order: 2;
+  }
+
+  .kanban-board {
+    grid-template-columns: 1fr;
+  }
+
+  .kanban-column {
+    min-height: 220px;
+  }
+}
+
+@media (max-width: 640px) {
+  .landing-hero {
+    padding: 1.25rem 1.25rem 4.25rem;
+  }
+
+  .showcase {
+    padding: 4.5rem 1.25rem 3rem;
+  }
+
+  .landing-footer {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 1.25rem;
+  }
+
+  .topbar {
+    padding: 0.9rem 1.15rem;
+  }
+
+  .kanban-board {
+    padding: 1.15rem;
+  }
+}

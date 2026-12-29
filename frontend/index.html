@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Declare UTF-8 so symbols like ©, ×, and ← render reliably across browsers -->
+  <meta charset="UTF-8">
+  <!-- Ensure mobile/tablet screens render at device width instead of zoomed-out desktop layout -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>SprintPulse — Track. Solve. Move.</title>
+  <meta name="description" content="Lightweight Kanban sprint &amp; issue tracker built with JWT auth, RBAC, and Spring Boot.">
+
+  <!-- Open Graph tags improve link previews when shared on GitHub, LinkedIn, or chat apps -->
+  <meta property="og:title" content="SprintPulse — Track. Solve. Move.">
+  <meta property="og:description" content="Lightweight Kanban sprint &amp; issue tracker built with JWT auth, RBAC, and Spring Boot.">
+
+  <!-- Favicon placeholder; will load once assets/logo.png is added -->
+  <link rel="icon" type="image/png" href="assets/logo.png">
+
+  <!-- Strict separation: all visual styles live exclusively in style.css (Unit 2) -->
+  <link rel="stylesheet" href="style.css">
+
+  <!-- defer downloads app.js in parallel and waits until HTML parsing finishes before running it,
+       preventing render-blocking and ensuring DOM elements exist when event listeners attach (Unit 3) -->
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <!-- =========================================================
+       2. GLOBAL ERROR BANNER
+       role="alert" tells screen readers to announce API/validation
+       errors immediately without stealing keyboard focus.
+       hidden keeps the banner removed from layout and accessibility
+       tree until JS reveals it on an error.
+       ========================================================= -->
+  <div id="error-banner" role="alert" hidden>
+    <span id="error-message"></span>
+    <button type="button" id="error-dismiss-btn" aria-label="Dismiss error">&times;</button>
+  </div>
+
+  <!-- =========================================================
+       3. VIEW 1 — LANDING PAGE (visible by default)
+       SPA shell toggles visibility between #landing-view,
+       #auth-view, and #app-view via the native hidden attribute.
+       ========================================================= -->
+  <div id="landing-view">
+    <header class="landing-hero">
+      <nav class="landing-nav" aria-label="Primary brand navigation">
+        <div class="brand">
+          <img src="assets/logo.png" alt="SprintPulse logo">
+          <span class="brand-name">SprintPulse</span>
+        </div>
+      </nav>
+
+      <div class="hero-content">
+        <div class="hero-media">
+          <img id="hero-photo" src="assets/hero.jpg" alt="Hand placing the final checkmark block into a progress bar">
+        </div>
+        <div class="hero-copy">
+          <!-- Single top-level h1 per view improves document hierarchy and accessibility -->
+          <h1>Track. Solve. Move.</h1>
+          <p>Turn scattered sticky notes into a focused Kanban board built for fast-moving engineering sprints.</p>
+        </div>
+      </div>
+
+      <!-- Overlapping action seam bridging the hero header and the showcase section -->
+      <div class="hero-actions" role="group" aria-label="Get started actions">
+        <button type="button" id="landing-login-btn" class="btn-capsule">Login</button>
+        <button type="button" id="landing-signup-btn" class="btn-capsule">Sign Up</button>
+      </div>
+    </header>
+
+    <section class="showcase" aria-labelledby="showcase-heading">
+      <div class="showcase-copy">
+        <h2 id="showcase-heading">Built to keep sprints moving—without the bloat.</h2>
+        <p>
+          SprintPulse replaces messy task lists and heavy project suites with a clean,
+          three-lane Kanban workflow backed by stateless JWT authentication, role-based
+          delete protection, and PostgreSQL persistence.
+        </p>
+      </div>
+
+      <div class="showcase-preview" aria-label="Sprint board preview metrics">
+        <article class="preview-card">
+          <span class="preview-label">Workflow Lanes</span>
+          <strong class="preview-value">3</strong>
+          <span class="preview-meta">Open &rarr; In Progress &rarr; Resolved</span>
+        </article>
+        <article class="preview-card">
+          <span class="preview-label">Priority Tiers</span>
+          <strong class="preview-value">Low / Medium / High</strong>
+          <span class="preview-meta">In-place status &amp; priority filtering</span>
+        </article>
+        <article class="preview-card">
+          <span class="preview-label">Access Control</span>
+          <strong class="preview-value">JWT + RBAC</strong>
+          <span class="preview-meta">Creator &amp; admin delete protection</span>
+        </article>
+      </div>
+    </section>
+
+    <footer class="landing-footer">
+      <p>&copy; 2026 SprintPulse</p>
+      <ul class="footer-links">
+        <li>
+          <a href="https://github.com/thilakjayaraj/pulsetrack-fullstack" target="_blank" rel="noopener noreferrer">GitHub</a>
+        </li>
+        <li>
+          <a href="https://www.linkedin.com" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+        </li>
+        <li>
+          <a href="mailto:hello@sprintpulse.app">Email</a>
+        </li>
+      </ul>
+    </footer>
+  </div>
+
+  <!-- =========================================================
+       4. VIEW 2 — AUTH SCREEN (hidden by default)
+       ========================================================= -->
+  <section id="auth-view" aria-labelledby="auth-heading" hidden>
+    <div class="auth-card">
+      <button type="button" id="back-to-landing-btn">&larr; Back to Home</button>
+
+      <h2 id="auth-heading">Welcome to SprintPulse</h2>
+
+      <!-- Mode switch tabs toggled by app.js to show/hide #name-field-group -->
+      <div class="auth-tabs" role="tablist" aria-label="Authentication mode">
+        <button type="button" id="tab-login" role="tab" aria-selected="true">Login</button>
+        <button type="button" id="tab-signup" role="tab" aria-selected="false">Sign Up</button>
+      </div>
+
+      <form id="auth-form">
+        <!-- Wrapped in a dedicated div so JS can toggle the Name field cleanly in Login mode -->
+        <div id="name-field-group" class="form-group">
+          <label for="auth-name">Name</label>
+          <input type="text" id="auth-name" name="name" autocomplete="name" placeholder="Your full name">
+        </div>
+
+        <div class="form-group">
+          <label for="auth-email">Email</label>
+          <input type="email" id="auth-email" name="email" autocomplete="email" placeholder="you@example.com" required>
+        </div>
+
+        <div class="form-group">
+          <label for="auth-password">Password</label>
+          <input type="password" id="auth-password" name="password" autocomplete="current-password" placeholder="Enter your password" required>
+        </div>
+
+        <button type="submit" id="auth-submit-btn">Login</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       5. VIEW 3 — MAIN DASHBOARD (hidden by default)
+       ========================================================= -->
+  <div id="app-view" hidden>
+    <header class="topbar">
+      <div class="brand">
+        <img src="assets/logo.png" alt="SprintPulse logo">
+        <span class="brand-name">SprintPulse</span>
+      </div>
+
+      <!-- Live counter pills updated dynamically by JS whenever issues load or change -->
+      <ul class="counters" aria-label="Issue summary counters">
+        <li class="counter-pill">
+          <span class="counter-label">Total</span>
+          <span id="count-total" class="counter-value">0</span>
+        </li>
+        <li class="counter-pill">
+          <span class="counter-label">Open</span>
+          <span id="count-open" class="counter-value">0</span>
+        </li>
+        <li class="counter-pill">
+          <span class="counter-label">In Progress</span>
+          <span id="count-in-progress" class="counter-value">0</span>
+        </li>
+        <li class="counter-pill">
+          <span class="counter-label">Resolved</span>
+          <span id="count-resolved" class="counter-value">0</span>
+        </li>
+      </ul>
+
+      <div class="topbar-controls">
+        <div class="filter-group">
+          <label for="filter-status">Status</label>
+          <select id="filter-status" name="status">
+            <option value="ALL">All</option>
+            <option value="OPEN">Open</option>
+            <option value="IN_PROGRESS">In Progress</option>
+            <option value="RESOLVED">Resolved</option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label for="filter-priority">Priority</label>
+          <select id="filter-priority" name="priority">
+            <option value="ALL">All</option>
+            <option value="HIGH">High</option>
+            <option value="MEDIUM">Medium</option>
+            <option value="LOW">Low</option>
+          </select>
+        </div>
+
+        <button type="button" id="new-issue-btn">+ New Issue</button>
+        <button type="button" id="logout-btn">Sign Out</button>
+      </div>
+    </header>
+
+    <!-- data-status attributes give JS a reliable contract matching backend Status enums
+         (OPEN, IN_PROGRESS, RESOLVED) without parsing visible heading text -->
+    <main class="kanban-board">
+      <section class="kanban-column" data-status="OPEN" aria-labelledby="col-open-heading">
+        <div class="column-header">
+          <h2 id="col-open-heading">Open <span id="lane-count-open" class="column-count">0</span></h2>
+        </div>
+        <div class="issue-list"></div>
+      </section>
+
+      <section class="kanban-column" data-status="IN_PROGRESS" aria-labelledby="col-in-progress-heading">
+        <div class="column-header">
+          <h2 id="col-in-progress-heading">In Progress <span id="lane-count-in-progress" class="column-count">0</span></h2>
+        </div>
+        <div class="issue-list"></div>
+      </section>
+
+      <section class="kanban-column" data-status="RESOLVED" aria-labelledby="col-resolved-heading">
+        <div class="column-header">
+          <h2 id="col-resolved-heading">Resolved <span id="lane-count-resolved" class="column-count">0</span></h2>
+        </div>
+        <div class="issue-list"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- =========================================================
+       6. CREATE ISSUE MODAL
+       Native <dialog> provides built-in top-layer rendering,
+       backdrop support, Escape-key closing, and focus trapping
+       via showModal()/close() with zero third-party libraries.
+       ========================================================= -->
+  <dialog id="issue-modal" aria-labelledby="issue-modal-heading">
+    <form id="issue-form">
+      <h2 id="issue-modal-heading">Create Issue</h2>
+
+      <div class="form-group">
+        <label for="issue-title">Title</label>
+        <input type="text" id="issue-title" name="title" placeholder="Short, action-oriented summary" required>
+      </div>
+
+      <div class="form-group">
+        <label for="issue-description">Description</label>
+        <textarea id="issue-description" name="description" rows="4" placeholder="Add context, acceptance criteria, or reproduction steps"></textarea>
+      </div>
+
+      <div class="form-group">
+        <label for="issue-priority">Priority</label>
+        <select id="issue-priority" name="priority">
+          <option value="LOW">Low</option>
+          <option value="MEDIUM" selected>Medium</option>
+          <option value="HIGH">High</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="issue-assignee">Assignee</label>
+        <select id="issue-assignee" name="assigneeId">
+          <option value="">Unassigned (optional)</option>
+        </select>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" id="cancel-issue-btn">Cancel</button>
+        <button type="submit" id="create-issue-submit-btn">Create Issue</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

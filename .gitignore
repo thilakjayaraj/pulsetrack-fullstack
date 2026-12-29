@@ -1,0 +1,23 @@
+# Local project rules (keep private, never push)
+rules.md
+
+# Environment & secrets
+.env
+.env.*
+*.pem
+*.key
+
+# Backend (Maven / Spring Boot / Java)
+backend/target/
+target/
+*.class
+*.jar
+*.war
+*.log
+
+# IDE & OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
