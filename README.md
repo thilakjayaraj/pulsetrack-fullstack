@@ -1,4 +1,4 @@
-# SprintPulse — Single-Tenant Internal Team Sprint & Issue Tracker
+# SprintPulse — Single-Tenant Internal Team Sprint & Issue Tracker; live url : https://sprintpluse.netlify.app/
 
 > **Track. Solve. Move.**
 
