@@ -6,7 +6,9 @@
 'use strict';
 
 /* 1. Constants & Auth Storage Keys */
-const API_BASE = 'http://localhost:8080/api';
+// Switch this single constant between local ('http://localhost:8080') and production.
+const API_BASE_URL = 'https://sprintpulse-m76p.onrender.com';
+const API_BASE = `${API_BASE_URL}/api`;
 const TOKEN_KEY = 'sprintpulse_token';
 const USER_KEY = 'sprintpulse_user';
 
@@ -60,6 +62,7 @@ const dom = {
   confirmPasswordFieldGroup: document.getElementById('confirm-password-field-group'),
   authConfirmPassword: document.getElementById('auth-confirm-password'),
   authSubmitBtn: document.getElementById('auth-submit-btn'),
+  authLoadingNote: document.getElementById('auth-loading-note'),
 
   // Dashboard Header, Counters & Controls
   userName: document.getElementById('user-name'),
@@ -116,10 +119,15 @@ function hideError() {
   dom.errorBanner.hidden = true;
 }
 
-function setLoading(loading, text = 'Loading sprint issues…') {
+function setLoading(loading, text = 'Loading sprint issues… (first request may take ~50s as Render wakes up)') {
   state.isLoading = loading;
   dom.loadingBanner.textContent = text;
   dom.loadingBanner.hidden = !loading;
+}
+
+function setAuthLoading(loading, text = '') {
+  dom.authLoadingNote.textContent = text;
+  dom.authLoadingNote.hidden = !loading;
 }
 
 function formatErrorResponse(data, fallbackStatus) {
@@ -162,7 +170,7 @@ async function apiFetch(path, options = {}) {
       headers
     });
   } catch {
-    throw new Error('Unable to reach the backend API. Make sure Spring Boot is running on http://localhost:8080.');
+    throw new Error(`Unable to reach the backend API at ${API_BASE_URL}. If hosted on Render's free tier, please wait ~50 seconds and try again.`);
   }
 
   if (response.status === 204) {
@@ -572,7 +580,7 @@ async function loadIssues() {
   const hasFilters = params.toString().length > 0;
   const queryPath = hasFilters ? `/issues?${params.toString()}` : '/issues';
 
-  setLoading(true, 'Loading sprint issues…');
+  setLoading(true, 'Loading sprint issues… (first request may take ~50s if Render is waking up)');
   try {
     if (hasFilters) {
       const [filtered, all] = await Promise.all([
@@ -647,6 +655,7 @@ function bindEvents() {
 
     dom.authSubmitBtn.disabled = true;
     dom.authSubmitBtn.textContent = isSignup ? 'Creating account…' : 'Signing in…';
+    setAuthLoading(true, 'Connecting to server… the first request may take ~50 seconds while Render’s free tier wakes up.');
 
     try {
       const data = await apiFetch(endpoint, {
@@ -663,6 +672,7 @@ function bindEvents() {
     } finally {
       dom.authSubmitBtn.disabled = false;
       dom.authSubmitBtn.textContent = state.authMode === 'signup' ? 'Create Account' : 'Login';
+      setAuthLoading(false);
     }
   });
 
