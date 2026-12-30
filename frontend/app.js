@@ -1,90 +1,43 @@
 /* ==========================================================================
-   SprintPulse — Interactive SPA Logic with Mock Data (Unit 3)
+   SprintPulse — Live SPA Connected to Spring Boot 3 REST API (Unit 7 + 9.5)
    Pure Vanilla ES6+ JavaScript. Zero frameworks, zero libraries.
-   Unit 3 runs strictly in memory + localStorage; Unit 4+ swaps in Spring Boot.
    ========================================================================== */
 
 'use strict';
 
-/* 1. Constants & Auth Storage Keys
-   Centralizing keys prevents silent typos across login, restore, and logout. */
+/* 1. Constants & Auth Storage Keys */
+const API_BASE = 'http://localhost:8080/api';
 const TOKEN_KEY = 'sprintpulse_token';
 const USER_KEY = 'sprintpulse_user';
 
-const TEAM_MEMBERS = [
-  'Thilak Jayaraj',
-  'Maya Lin',
-  'Arjun Rao',
-  'Elena Vasquez'
-];
-
-/* 2. In-Memory Mock State
-   Holding a single state object keeps UI rendering deterministic:
-   every user action mutates state, then calls renderBoard(). */
+/* 2. Application State */
 const state = {
   currentUser: null,
   authMode: 'login', // 'login' | 'signup'
   filters: {
     status: 'ALL',
-    priority: 'ALL'
+    priority: 'ALL',
+    myIssuesOnly: false,
+    memberId: null,
+    memberName: ''
   },
-  nextIssueId: 106,
-  issues: [
-    {
-      id: 101,
-      title: 'Wire stateless JWT filter in Spring Security',
-      description: 'Validate Authorization Bearer header and populate SecurityContext on protected routes.',
-      status: 'OPEN',
-      priority: 'HIGH',
-      createdBy: 'Maya Lin',
-      assignee: 'Thilak Jayaraj'
-    },
-    {
-      id: 102,
-      title: 'Add Jakarta Validation to CreateIssueRequest',
-      description: 'Reject blank titles and unsupported priority values with clean 400 JSON errors.',
-      status: 'OPEN',
-      priority: 'MEDIUM',
-      createdBy: 'Arjun Rao',
-      assignee: ''
-    },
-    {
-      id: 103,
-      title: 'Design PostgreSQL schema with foreign keys',
-      description: 'Link issues.created_by and issues.assignee_id to users.id with enum status/priority columns.',
-      status: 'IN_PROGRESS',
-      priority: 'HIGH',
-      createdBy: 'Elena Vasquez',
-      assignee: 'Maya Lin'
-    },
-    {
-      id: 104,
-      title: 'Add keyboard focus outlines for Kanban controls',
-      description: 'Ensure every filter dropdown, tab toggle, and modal button shows a visible lime focus ring.',
-      status: 'IN_PROGRESS',
-      priority: 'LOW',
-      createdBy: 'Thilak Jayaraj',
-      assignee: 'Thilak Jayaraj'
-    },
-    {
-      id: 105,
-      title: 'Set up semantic HTML5 shell and dark mode tokens',
-      description: 'Separate structure, styles, and logic cleanly with zero inline CSS or JavaScript.',
-      status: 'RESOLVED',
-      priority: 'MEDIUM',
-      createdBy: 'Maya Lin',
-      assignee: 'Elena Vasquez'
-    }
-  ]
+  users: [],
+  issues: [],
+  allIssues: [],
+  editingIssueId: null,
+  isLoading: false
 };
 
-/* 3. Cached DOM References
-   Querying once at startup avoids repeated DOM lookups on every render. */
+/* 3. Cached DOM References */
 const dom = {
-  // Error Banner
+  // Global Error & Loading Banners
   errorBanner: document.getElementById('error-banner'),
   errorMessage: document.getElementById('error-message'),
   errorDismissBtn: document.getElementById('error-dismiss-btn'),
+  loadingBanner: document.getElementById('loading-banner'),
+  activeFilterBar: document.getElementById('active-filter-bar'),
+  activeFilterLabel: document.getElementById('active-filter-label'),
+  clearMemberFilterBtn: document.getElementById('clear-member-filter-btn'),
 
   // Top-level SPA Views
   landingView: document.getElementById('landing-view'),
@@ -104,15 +57,21 @@ const dom = {
   authName: document.getElementById('auth-name'),
   authEmail: document.getElementById('auth-email'),
   authPassword: document.getElementById('auth-password'),
+  confirmPasswordFieldGroup: document.getElementById('confirm-password-field-group'),
+  authConfirmPassword: document.getElementById('auth-confirm-password'),
   authSubmitBtn: document.getElementById('auth-submit-btn'),
 
-  // Dashboard Counters & Controls
+  // Dashboard Header, Counters & Controls
+  userName: document.getElementById('user-name'),
+  userRole: document.getElementById('user-role'),
   countTotal: document.getElementById('count-total'),
   countOpen: document.getElementById('count-open'),
   countInProgress: document.getElementById('count-in-progress'),
   countResolved: document.getElementById('count-resolved'),
   filterStatus: document.getElementById('filter-status'),
   filterPriority: document.getElementById('filter-priority'),
+  myIssuesBtn: document.getElementById('my-issues-btn'),
+  membersBtn: document.getElementById('members-btn'),
   newIssueBtn: document.getElementById('new-issue-btn'),
   logoutBtn: document.getElementById('logout-btn'),
 
@@ -129,19 +88,25 @@ const dom = {
     RESOLVED: document.getElementById('lane-count-resolved')
   },
 
-  // Create Issue Dialog
+  // Create / Edit Issue Dialog
   issueModal: document.getElementById('issue-modal'),
+  issueModalHeading: document.getElementById('issue-modal-heading'),
   issueForm: document.getElementById('issue-form'),
   issueTitle: document.getElementById('issue-title'),
   issueDescription: document.getElementById('issue-description'),
   issuePriority: document.getElementById('issue-priority'),
   issueAssignee: document.getElementById('issue-assignee'),
-  cancelIssueBtn: document.getElementById('cancel-issue-btn')
+  cancelIssueBtn: document.getElementById('cancel-issue-btn'),
+  createIssueSubmitBtn: document.getElementById('create-issue-submit-btn'),
+
+  // Members Directory Dialog
+  membersModal: document.getElementById('members-modal'),
+  membersList: document.getElementById('members-list'),
+  closeMembersBtn: document.getElementById('close-members-btn')
 };
 
-/* 4. Global Error Banner Helpers */
+/* 4. Banner & Loading Helpers */
 function showError(message) {
-  // textContent avoids interpreting error text as HTML (prevents XSS).
   dom.errorMessage.textContent = message;
   dom.errorBanner.hidden = false;
 }
@@ -151,7 +116,84 @@ function hideError() {
   dom.errorBanner.hidden = true;
 }
 
-/* 5. View Switching (Strict SPA — toggles native hidden attribute, no redirects) */
+function setLoading(loading, text = 'Loading sprint issues…') {
+  state.isLoading = loading;
+  dom.loadingBanner.textContent = text;
+  dom.loadingBanner.hidden = !loading;
+}
+
+function formatErrorResponse(data, fallbackStatus) {
+  if (!data) {
+    return `Request failed (HTTP ${fallbackStatus}).`;
+  }
+  const parts = [];
+  if (data.message) {
+    parts.push(data.message);
+  }
+  if (data.fieldErrors && typeof data.fieldErrors === 'object') {
+    const details = Object.entries(data.fieldErrors)
+      .map(([field, msg]) => `${field}: ${msg}`)
+      .join(' | ');
+    if (details) {
+      parts.push(details);
+    }
+  }
+  return parts.join(' — ') || `Request failed (HTTP ${fallbackStatus}).`;
+}
+
+/* 5. Reusable Authenticated API Client */
+async function apiFetch(path, options = {}) {
+  const { isAuthRoute = false, headers: customHeaders = {}, ...fetchOptions } = options;
+  const headers = { ...customHeaders };
+
+  if (fetchOptions.body !== undefined && !headers['Content-Type']) {
+    headers['Content-Type'] = 'application/json';
+  }
+
+  const token = localStorage.getItem(TOKEN_KEY);
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+
+  let response;
+  try {
+    response = await fetch(`${API_BASE}${path}`, {
+      ...fetchOptions,
+      headers
+    });
+  } catch {
+    throw new Error('Unable to reach the backend API. Make sure Spring Boot is running on http://localhost:8080.');
+  }
+
+  if (response.status === 204) {
+    return null;
+  }
+
+  const contentType = response.headers.get('content-type') || '';
+  const data = contentType.includes('application/json')
+    ? await response.json().catch(() => null)
+    : null;
+
+  if (!response.ok) {
+    const message = formatErrorResponse(data, response.status);
+
+    if (response.status === 401 && !isAuthRoute) {
+      clearSession();
+      setAuthMode('login');
+      showView('auth');
+      showError('Your session has expired. Please sign in again.');
+    }
+
+    const error = new Error(message);
+    error.status = response.status;
+    error.data = data;
+    throw error;
+  }
+
+  return data;
+}
+
+/* 6. View Switching & Header Helpers */
 function showView(viewName) {
   dom.landingView.hidden = viewName !== 'landing';
   dom.authView.hidden = viewName !== 'auth';
@@ -159,7 +201,34 @@ function showView(viewName) {
   hideError();
 }
 
-/* 6. Auth Mode Switching (Login vs. Sign Up) */
+function updateUserHeader() {
+  if (!state.currentUser) {
+    dom.userName.textContent = '';
+    dom.userRole.textContent = '';
+    dom.userRole.classList.remove('admin');
+    return;
+  }
+  dom.userName.textContent = state.currentUser.name;
+  dom.userRole.textContent = state.currentUser.role;
+  dom.userRole.classList.toggle('admin', state.currentUser.role === 'ADMIN');
+}
+
+function updateFilterBar() {
+  dom.myIssuesBtn.setAttribute('aria-pressed', String(state.filters.myIssuesOnly));
+
+  if (state.filters.memberId !== null) {
+    dom.activeFilterLabel.textContent = `Viewing: ${state.filters.memberName}`;
+    dom.activeFilterBar.hidden = false;
+  } else if (state.filters.myIssuesOnly && state.currentUser) {
+    dom.activeFilterLabel.textContent = `Viewing: ${state.currentUser.name} (My Assigned Issues)`;
+    dom.activeFilterBar.hidden = false;
+  } else {
+    dom.activeFilterBar.hidden = true;
+    dom.activeFilterLabel.textContent = '';
+  }
+}
+
+/* 7. Auth Mode Switching (Login vs. Sign Up) */
 function setAuthMode(mode) {
   state.authMode = mode;
   const isSignup = mode === 'signup';
@@ -168,6 +237,11 @@ function setAuthMode(mode) {
   dom.tabSignup.setAttribute('aria-selected', String(isSignup));
   dom.nameFieldGroup.hidden = !isSignup;
   dom.authName.required = isSignup;
+  dom.confirmPasswordFieldGroup.hidden = !isSignup;
+  dom.authConfirmPassword.required = isSignup;
+  if (!isSignup) {
+    dom.authConfirmPassword.value = '';
+  }
   dom.authPassword.setAttribute(
     'autocomplete',
     isSignup ? 'new-password' : 'current-password'
@@ -176,46 +250,189 @@ function setAuthMode(mode) {
   hideError();
 }
 
-/* 7. Populate Assignee Dropdown inside Create Issue Modal */
-function populateAssigneeOptions() {
-  // Preserve the default "Unassigned (optional)" option from index.html.
+/* 8. Session Persistence (localStorage) */
+function saveSession(token, user) {
+  localStorage.setItem(TOKEN_KEY, token);
+  localStorage.setItem(USER_KEY, JSON.stringify(user));
+  state.currentUser = user;
+  updateUserHeader();
+}
+
+function restoreSession() {
+  const token = localStorage.getItem(TOKEN_KEY);
+  const rawUser = localStorage.getItem(USER_KEY);
+  if (!token || !rawUser) return false;
+
+  try {
+    const parsedUser = JSON.parse(rawUser);
+    if (parsedUser && parsedUser.email && parsedUser.name && parsedUser.role) {
+      state.currentUser = parsedUser;
+      updateUserHeader();
+      return true;
+    }
+  } catch {
+    clearSession();
+  }
+  return false;
+}
+
+function clearSession() {
+  localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(USER_KEY);
+  state.currentUser = null;
+  state.users = [];
+  state.issues = [];
+  state.allIssues = [];
+  state.editingIssueId = null;
+  state.filters.status = 'ALL';
+  state.filters.priority = 'ALL';
+  state.filters.myIssuesOnly = false;
+  state.filters.memberId = null;
+  state.filters.memberName = '';
+  dom.filterStatus.value = 'ALL';
+  dom.filterPriority.value = 'ALL';
+  updateUserHeader();
+  updateFilterBar();
+}
+
+/* 9. Users Directory & Assignee Dropdown */
+function populateAssigneeDropdown(selectedAssigneeId = '') {
+  dom.issueAssignee.replaceChildren();
+
+  const unassigned = document.createElement('option');
+  unassigned.value = '';
+  unassigned.textContent = 'Unassigned';
+  dom.issueAssignee.appendChild(unassigned);
+
   const fragment = document.createDocumentFragment();
-  TEAM_MEMBERS.forEach((member) => {
+  state.users.forEach((user) => {
     const option = document.createElement('option');
-    option.value = member;
-    option.textContent = member;
+    option.value = String(user.id);
+    option.textContent = `${user.name} (${user.role})`;
     fragment.appendChild(option);
   });
   dom.issueAssignee.appendChild(fragment);
+  dom.issueAssignee.value = selectedAssigneeId ? String(selectedAssigneeId) : '';
 }
 
-/* 8. Issue Filtering & Counters */
-function getFilteredIssues() {
-  return state.issues.filter((issue) => {
-    const matchesStatus =
-      state.filters.status === 'ALL' || issue.status === state.filters.status;
-    const matchesPriority =
-      state.filters.priority === 'ALL' || issue.priority === state.filters.priority;
-    return matchesStatus && matchesPriority;
+async function loadUsers() {
+  try {
+    const users = await apiFetch('/users');
+    state.users = Array.isArray(users) ? users : [];
+    populateAssigneeDropdown(dom.issueAssignee.value);
+  } catch (error) {
+    if (error.status !== 401) {
+      showError(error.message);
+    }
+  }
+}
+
+function renderMembersModal() {
+  dom.membersList.replaceChildren();
+
+  if (state.users.length === 0) {
+    const empty = document.createElement('p');
+    empty.className = 'empty-lane';
+    empty.textContent = 'No registered team members found.';
+    dom.membersList.appendChild(empty);
+    return;
+  }
+
+  // Ensure ADMIN accounts stay pinned first even if API order changes.
+  const sorted = [...state.users].sort((a, b) => {
+    const rankA = a.role === 'ADMIN' ? 0 : 1;
+    const rankB = b.role === 'ADMIN' ? 0 : 1;
+    if (rankA !== rankB) return rankA - rankB;
+    return a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
   });
+
+  const fragment = document.createDocumentFragment();
+
+  sorted.forEach((member) => {
+    const assigned = state.allIssues.filter(
+      (issue) => issue.assignee && issue.assignee.id === member.id
+    );
+    const openCount = assigned.filter((i) => i.status === 'OPEN').length;
+    const inProgressCount = assigned.filter((i) => i.status === 'IN_PROGRESS').length;
+    const resolvedCount = assigned.filter((i) => i.status === 'RESOLVED').length;
+
+    const row = document.createElement('button');
+    row.type = 'button';
+    row.className = member.role === 'ADMIN' ? 'member-row is-admin' : 'member-row';
+    row.dataset.memberId = String(member.id);
+    row.dataset.memberName = member.name;
+
+    const top = document.createElement('div');
+    top.className = 'member-row-top';
+
+    const identity = document.createElement('div');
+    identity.className = 'member-identity';
+
+    const name = document.createElement('span');
+    name.className = 'member-name';
+    name.textContent = member.name;
+
+    const email = document.createElement('span');
+    email.className = 'member-email';
+    email.textContent = member.email;
+
+    identity.append(name, email);
+
+    const roleBadge = document.createElement('span');
+    roleBadge.className = member.role === 'ADMIN' ? 'role-badge admin' : 'role-badge';
+    roleBadge.textContent = member.role;
+
+    top.append(identity, roleBadge);
+
+    const stats = document.createElement('div');
+    stats.className = 'member-stats';
+
+    const chips = [
+      `${assigned.length} assigned`,
+      `Open: ${openCount}`,
+      `In Progress: ${inProgressCount}`,
+      `Resolved: ${resolvedCount}`
+    ];
+
+    chips.forEach((label) => {
+      const chip = document.createElement('span');
+      chip.className = 'member-stat-chip';
+      chip.textContent = label;
+      stats.appendChild(chip);
+    });
+
+    row.append(top, stats);
+    fragment.appendChild(row);
+  });
+
+  dom.membersList.appendChild(fragment);
+}
+
+/* 10. Counters & Board Rendering */
+function getVisibleIssues() {
+  let list = state.issues;
+
+  if (state.filters.memberId !== null) {
+    list = list.filter(
+      (issue) => issue.assignee && issue.assignee.id === state.filters.memberId
+    );
+  } else if (state.filters.myIssuesOnly && state.currentUser) {
+    list = list.filter(
+      (issue) => issue.assignee && issue.assignee.id === state.currentUser.id
+    );
+  }
+
+  return list;
 }
 
 function updateGlobalCounters() {
-  // Global counters reflect ALL sprint issues so users always see true sprint totals.
-  const total = state.issues.length;
-  const openCount = state.issues.filter((i) => i.status === 'OPEN').length;
-  const inProgressCount = state.issues.filter((i) => i.status === 'IN_PROGRESS').length;
-  const resolvedCount = state.issues.filter((i) => i.status === 'RESOLVED').length;
-
-  dom.countTotal.textContent = String(total);
-  dom.countOpen.textContent = String(openCount);
-  dom.countInProgress.textContent = String(inProgressCount);
-  dom.countResolved.textContent = String(resolvedCount);
+  const source = state.allIssues;
+  dom.countTotal.textContent = String(source.length);
+  dom.countOpen.textContent = String(source.filter((i) => i.status === 'OPEN').length);
+  dom.countInProgress.textContent = String(source.filter((i) => i.status === 'IN_PROGRESS').length);
+  dom.countResolved.textContent = String(source.filter((i) => i.status === 'RESOLVED').length);
 }
 
-/* 9. Safe Issue Card Builder
-   Every dynamic field is assigned via textContent (never raw innerHTML),
-   protecting the board against script injection from user-supplied text. */
 function createActionButton(label, action, issueId, targetStatus) {
   const btn = document.createElement('button');
   btn.type = 'button';
@@ -234,7 +451,6 @@ function createIssueCard(issue) {
   card.className = 'issue-card';
   card.dataset.issueId = String(issue.id);
 
-  // Meta row: priority badge + issue ID
   const metaRow = document.createElement('div');
   metaRow.className = 'issue-meta';
 
@@ -248,28 +464,26 @@ function createIssueCard(issue) {
 
   metaRow.append(badge, idLabel);
 
-  // Title & description
   const title = document.createElement('h3');
   title.textContent = issue.title;
 
   const description = document.createElement('p');
   description.textContent = issue.description || 'No description provided.';
 
-  // Creator / Assignee metadata
   const people = document.createElement('div');
   people.className = 'issue-meta';
 
+  const creatorName = issue.createdBy ? issue.createdBy.name : 'Unknown';
   const creator = document.createElement('span');
-  creator.textContent = `By ${issue.createdBy}`;
+  creator.textContent = `By ${creatorName}`;
 
   const assignee = document.createElement('span');
   assignee.textContent = issue.assignee
-    ? `Assigned: ${issue.assignee}`
+    ? `Assigned: ${issue.assignee.name}`
     : 'Unassigned';
 
   people.append(creator, assignee);
 
-  // Contextual workflow & RBAC delete buttons
   const actions = document.createElement('div');
   actions.className = 'issue-actions';
 
@@ -282,78 +496,110 @@ function createIssueCard(issue) {
     actions.appendChild(createActionButton('↺ Reopen', 'move', issue.id, 'OPEN'));
   }
 
+  actions.appendChild(createActionButton('Edit', 'edit', issue.id));
   actions.appendChild(createActionButton('Delete', 'delete', issue.id));
 
   card.append(metaRow, title, description, people, actions);
   return card;
 }
 
-/* 10. Render Kanban Board */
 function renderBoard() {
   const lanes = ['OPEN', 'IN_PROGRESS', 'RESOLVED'];
-  const filtered = getFilteredIssues();
 
-  // Clear existing cards cleanly before re-rendering current state.
   lanes.forEach((status) => {
     dom.laneLists[status].replaceChildren();
   });
 
+  const visibleIssues = getVisibleIssues();
   const visibleCounts = { OPEN: 0, IN_PROGRESS: 0, RESOLVED: 0 };
 
-  filtered.forEach((issue) => {
+  visibleIssues.forEach((issue) => {
     const laneList = dom.laneLists[issue.status];
     if (!laneList) return;
     laneList.appendChild(createIssueCard(issue));
     visibleCounts[issue.status] += 1;
   });
 
-  // Update each column header badge to match the cards currently shown in that lane.
   lanes.forEach((status) => {
     dom.laneCounts[status].textContent = String(visibleCounts[status]);
+    if (visibleCounts[status] === 0 && !state.isLoading) {
+      const empty = document.createElement('p');
+      empty.className = 'empty-lane';
+      empty.textContent = 'No issues in this lane.';
+      dom.laneLists[status].appendChild(empty);
+    }
   });
 
   updateGlobalCounters();
+  updateFilterBar();
 }
 
-/* 11. Auth & Session Persistence (localStorage) */
-function saveSession(user) {
-  const mockToken = `mock-jwt-${Date.now()}`;
-  localStorage.setItem(TOKEN_KEY, mockToken);
-  localStorage.setItem(USER_KEY, JSON.stringify(user));
-  state.currentUser = user;
+/* 11. Create / Edit Issue Modal Helpers */
+function openCreateModal() {
+  state.editingIssueId = null;
+  dom.issueModalHeading.textContent = 'Create Issue';
+  dom.createIssueSubmitBtn.textContent = 'Create Issue';
+  dom.issueForm.reset();
+  dom.issuePriority.value = 'MEDIUM';
+  populateAssigneeDropdown('');
+  hideError();
+  dom.issueModal.showModal();
+  dom.issueTitle.focus();
 }
 
-function restoreSession() {
-  const token = localStorage.getItem(TOKEN_KEY);
-  const rawUser = localStorage.getItem(USER_KEY);
-  if (!token || !rawUser) return false;
+function openEditModal(issue) {
+  state.editingIssueId = issue.id;
+  dom.issueModalHeading.textContent = `Edit Issue #${issue.id}`;
+  dom.createIssueSubmitBtn.textContent = 'Save Changes';
+  dom.issueTitle.value = issue.title;
+  dom.issueDescription.value = issue.description || '';
+  dom.issuePriority.value = issue.priority;
+  populateAssigneeDropdown(issue.assignee ? issue.assignee.id : '');
+  hideError();
+  dom.issueModal.showModal();
+  dom.issueTitle.focus();
+}
 
-  try {
-    const parsedUser = JSON.parse(rawUser);
-    if (parsedUser && parsedUser.email && parsedUser.name) {
-      state.currentUser = parsedUser;
-      return true;
-    }
-  } catch {
-    // Corrupted JSON in localStorage: clear safely instead of crashing startup.
-    localStorage.removeItem(TOKEN_KEY);
-    localStorage.removeItem(USER_KEY);
+/* 12. Live Backend Issue Operations */
+async function loadIssues() {
+  const params = new URLSearchParams();
+  if (state.filters.status !== 'ALL') {
+    params.set('status', state.filters.status);
   }
-  return false;
+  if (state.filters.priority !== 'ALL') {
+    params.set('priority', state.filters.priority);
+  }
+  const hasFilters = params.toString().length > 0;
+  const queryPath = hasFilters ? `/issues?${params.toString()}` : '/issues';
+
+  setLoading(true, 'Loading sprint issues…');
+  try {
+    if (hasFilters) {
+      const [filtered, all] = await Promise.all([
+        apiFetch(queryPath),
+        apiFetch('/issues')
+      ]);
+      state.issues = Array.isArray(filtered) ? filtered : [];
+      state.allIssues = Array.isArray(all) ? all : [];
+    } else {
+      const all = await apiFetch('/issues');
+      state.issues = Array.isArray(all) ? all : [];
+      state.allIssues = state.issues;
+    }
+  } catch (error) {
+    if (error.status !== 401) {
+      showError(error.message);
+    }
+  } finally {
+    setLoading(false);
+    renderBoard();
+  }
 }
 
-function clearSession() {
-  localStorage.removeItem(TOKEN_KEY);
-  localStorage.removeItem(USER_KEY);
-  state.currentUser = null;
-}
-
-/* 12. Event Listeners */
+/* 13. Event Listeners */
 function bindEvents() {
-  // Error banner dismiss
   dom.errorDismissBtn.addEventListener('click', hideError);
 
-  // Landing view buttons
   dom.landingLoginBtn.addEventListener('click', () => {
     setAuthMode('login');
     showView('auth');
@@ -364,21 +610,22 @@ function bindEvents() {
     showView('auth');
   });
 
-  // Auth view navigation & mode tabs
   dom.backToLandingBtn.addEventListener('click', () => showView('landing'));
   dom.tabLogin.addEventListener('click', () => setAuthMode('login'));
   dom.tabSignup.addEventListener('click', () => setAuthMode('signup'));
 
-  // Auth form submission (mock JWT login / signup)
-  dom.authForm.addEventListener('submit', (event) => {
+  // Auth form submission (with Confirm Password check on Sign Up)
+  dom.authForm.addEventListener('submit', async (event) => {
     event.preventDefault();
     hideError();
 
     const name = dom.authName.value.trim();
     const email = dom.authEmail.value.trim();
     const password = dom.authPassword.value;
+    const confirmPassword = dom.authConfirmPassword.value;
+    const isSignup = state.authMode === 'signup';
 
-    if (state.authMode === 'signup' && !name) {
+    if (isSignup && !name) {
       showError('Please enter your name to create an account.');
       dom.authName.focus();
       return;
@@ -389,64 +636,115 @@ function bindEvents() {
       return;
     }
 
-    // Derive a friendly display name in Login mode from the email prefix.
-    const fallbackName = email.split('@')[0] || 'SprintPulse User';
-    const user = {
-      id: Date.now(),
-      name: state.authMode === 'signup' ? name : fallbackName,
-      email,
-      role: 'USER'
-    };
+    if (isSignup && password !== confirmPassword) {
+      showError('Passwords do not match. Please re-enter your confirmation password.');
+      dom.authConfirmPassword.focus();
+      return;
+    }
 
-    saveSession(user);
-    dom.authForm.reset();
-    showView('app');
-    renderBoard();
+    const endpoint = isSignup ? '/auth/register' : '/auth/login';
+    const payload = isSignup ? { name, email, password } : { email, password };
+
+    dom.authSubmitBtn.disabled = true;
+    dom.authSubmitBtn.textContent = isSignup ? 'Creating account…' : 'Signing in…';
+
+    try {
+      const data = await apiFetch(endpoint, {
+        method: 'POST',
+        body: JSON.stringify(payload),
+        isAuthRoute: true
+      });
+      saveSession(data.token, data.user);
+      dom.authForm.reset();
+      showView('app');
+      await Promise.all([loadUsers(), loadIssues()]);
+    } catch (error) {
+      showError(error.message);
+    } finally {
+      dom.authSubmitBtn.disabled = false;
+      dom.authSubmitBtn.textContent = state.authMode === 'signup' ? 'Create Account' : 'Login';
+    }
   });
 
-  // Dashboard filters (in-place re-render, zero page reload)
-  dom.filterStatus.addEventListener('change', (event) => {
+  // Dashboard filters
+  dom.filterStatus.addEventListener('change', async (event) => {
     state.filters.status = event.target.value;
-    renderBoard();
-  });
-
-  dom.filterPriority.addEventListener('change', (event) => {
-    state.filters.priority = event.target.value;
-    renderBoard();
-  });
-
-  // Open Create Issue modal using native <dialog>.showModal()
-  dom.newIssueBtn.addEventListener('click', () => {
     hideError();
-    dom.issueModal.showModal();
-    dom.issueTitle.focus();
+    await loadIssues();
   });
 
-  // Cancel modal button closes overlay and clears unsaved input
+  dom.filterPriority.addEventListener('change', async (event) => {
+    state.filters.priority = event.target.value;
+    hideError();
+    await loadIssues();
+  });
+
+  // "My Assigned Issues" toggle button
+  dom.myIssuesBtn.addEventListener('click', () => {
+    state.filters.myIssuesOnly = !state.filters.myIssuesOnly;
+    if (state.filters.myIssuesOnly) {
+      state.filters.memberId = null;
+      state.filters.memberName = '';
+    }
+    renderBoard();
+  });
+
+  // Clear active member / my-issues pill
+  dom.clearMemberFilterBtn.addEventListener('click', () => {
+    state.filters.memberId = null;
+    state.filters.memberName = '';
+    state.filters.myIssuesOnly = false;
+    renderBoard();
+  });
+
+  // Members directory panel
+  dom.membersBtn.addEventListener('click', async () => {
+    hideError();
+    await loadUsers();
+    renderMembersModal();
+    dom.membersModal.showModal();
+  });
+
+  dom.closeMembersBtn.addEventListener('click', () => {
+    dom.membersModal.close();
+  });
+
+  dom.membersList.addEventListener('click', (event) => {
+    const row = event.target.closest('button[data-member-id]');
+    if (!row) return;
+
+    state.filters.memberId = Number(row.dataset.memberId);
+    state.filters.memberName = row.dataset.memberName;
+    state.filters.myIssuesOnly = false;
+    dom.membersModal.close();
+    renderBoard();
+  });
+
+  // Create / Edit Issue modal controls
+  dom.newIssueBtn.addEventListener('click', openCreateModal);
+
   dom.cancelIssueBtn.addEventListener('click', () => {
+    state.editingIssueId = null;
     dom.issueModal.close();
     dom.issueForm.reset();
   });
 
-  // Sign out: clear localStorage, reset filters, return to landing view
   dom.logoutBtn.addEventListener('click', () => {
     clearSession();
-    state.filters.status = 'ALL';
-    state.filters.priority = 'ALL';
-    dom.filterStatus.value = 'ALL';
-    dom.filterPriority.value = 'ALL';
-    showView('landing');
+    setAuthMode('login');
+    showView('auth');
   });
 
-  // Create Issue form submission
-  dom.issueForm.addEventListener('submit', (event) => {
+  // Create or Edit Issue form submission
+  dom.issueForm.addEventListener('submit', async (event) => {
     event.preventDefault();
     hideError();
 
     const title = dom.issueTitle.value.trim();
     const description = dom.issueDescription.value.trim();
     const priority = dom.issuePriority.value;
-    const assignee = dom.issueAssignee.value;
+    const rawAssigneeId = dom.issueAssignee.value;
+    const assigneeId = rawAssigneeId ? Number(rawAssigneeId) : null;
 
     if (!title) {
       showError('Issue title is required.');
@@ -454,27 +752,31 @@ function bindEvents() {
       return;
     }
 
-    const newIssue = {
-      id: state.nextIssueId++,
-      title,
-      description,
-      status: 'OPEN',
-      priority,
-      createdBy: state.currentUser ? state.currentUser.name : 'Unknown',
-      assignee
-    };
+    const isEditing = state.editingIssueId !== null;
+    dom.createIssueSubmitBtn.disabled = true;
+    dom.createIssueSubmitBtn.textContent = isEditing ? 'Saving…' : 'Creating…';
 
-    state.issues.unshift(newIssue);
-    dom.issueModal.close();
-    dom.issueForm.reset();
-    renderBoard();
+    try {
+      await apiFetch(isEditing ? `/issues/${state.editingIssueId}` : '/issues', {
+        method: isEditing ? 'PUT' : 'POST',
+        body: JSON.stringify({ title, description, priority, assigneeId })
+      });
+      state.editingIssueId = null;
+      dom.issueModal.close();
+      dom.issueForm.reset();
+      await loadIssues();
+    } catch (error) {
+      if (error.status !== 401) {
+        showError(error.message);
+      }
+    } finally {
+      dom.createIssueSubmitBtn.disabled = false;
+      dom.createIssueSubmitBtn.textContent = state.editingIssueId !== null ? 'Save Changes' : 'Create Issue';
+    }
   });
 
-  /* Event Delegation on .kanban-board
-     Instead of attaching separate click listeners to every button inside every
-     card, a single listener on the parent board inspects event.target.closest().
-     This scales cleanly when cards are dynamically re-rendered. */
-  dom.kanbanBoard.addEventListener('click', (event) => {
+  // Event delegation on Kanban board
+  dom.kanbanBoard.addEventListener('click', async (event) => {
     const button = event.target.closest('button[data-action]');
     if (!button) return;
 
@@ -482,44 +784,54 @@ function bindEvents() {
 
     const action = button.dataset.action;
     const issueId = Number(button.dataset.issueId);
-    const issueIndex = state.issues.findIndex((item) => item.id === issueId);
-    if (issueIndex === -1) return;
+    if (!Number.isFinite(issueId)) return;
 
-    const issue = state.issues[issueIndex];
-
-    if (action === 'move') {
-      const nextStatus = button.dataset.targetStatus;
-      if (nextStatus === 'OPEN' || nextStatus === 'IN_PROGRESS' || nextStatus === 'RESOLVED') {
-        issue.status = nextStatus;
-        renderBoard();
+    if (action === 'edit') {
+      const issue = state.allIssues.find((i) => i.id === issueId)
+        || state.issues.find((i) => i.id === issueId);
+      if (issue) {
+        openEditModal(issue);
       }
       return;
     }
 
-    if (action === 'delete') {
-      // Client-side mock RBAC mirrors Unit 4+ backend enforcement in IssueService.
-      const isAdmin = state.currentUser && state.currentUser.role === 'ADMIN';
-      const isCreator = state.currentUser && issue.createdBy === state.currentUser.name;
+    button.disabled = true;
 
-      if (!isAdmin && !isCreator) {
-        showError('Only an ADMIN or the issue creator can delete this issue.');
+    try {
+      if (action === 'move') {
+        const nextStatus = button.dataset.targetStatus;
+        if (nextStatus === 'OPEN' || nextStatus === 'IN_PROGRESS' || nextStatus === 'RESOLVED') {
+          await apiFetch(`/issues/${issueId}`, {
+            method: 'PUT',
+            body: JSON.stringify({ status: nextStatus })
+          });
+          await loadIssues();
+        }
         return;
       }
 
-      state.issues.splice(issueIndex, 1);
-      renderBoard();
+      if (action === 'delete') {
+        await apiFetch(`/issues/${issueId}`, {
+          method: 'DELETE'
+        });
+        await loadIssues();
+      }
+    } catch (error) {
+      if (error.status !== 401) {
+        showError(error.message);
+      }
+      button.disabled = false;
     }
   });
 }
 
-/* 13. Application Bootstrap */
-function init() {
-  populateAssigneeOptions();
+/* 14. Application Bootstrap */
+async function init() {
   bindEvents();
 
   if (restoreSession()) {
     showView('app');
-    renderBoard();
+    await Promise.all([loadUsers(), loadIssues()]);
   } else {
     setAuthMode('login');
     showView('landing');

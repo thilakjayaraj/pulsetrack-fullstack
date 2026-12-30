@@ -1,6 +1,6 @@
 /* ==========================================================================
    SprintPulse — Design System & Layout (Unit 2)
-   Marker Black (#191919) + Lime (#87E64B) + Soft Serve (#FFF5ED)
+   Warm Peach Cream (#FFE8D6) + Lime (#87E64B) + Marker Black (#191919)
    Strictly zero frameworks, zero CDNs, zero inline styles.
    ========================================================================== */
 
@@ -640,6 +640,247 @@ a:hover {
   background-color: var(--bg-elevated);
 }
 
+.user-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.35rem 0.75rem;
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-pill);
+  font-size: 0.825rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.role-badge {
+  padding: 0.12rem 0.45rem;
+  border-radius: var(--radius-pill);
+  background-color: rgba(135, 230, 75, 0.25);
+  color: var(--priority-low);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.loading-banner {
+  max-width: var(--container-max);
+  width: calc(100% - 3.5rem);
+  margin: 1rem auto 0;
+  padding: 0.6rem 1rem;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.empty-lane {
+  padding: 1.5rem 1rem;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  border: 1px dashed var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.filter-toggle-btn,
+.secondary-pill-btn {
+  padding: 0.45rem 0.9rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-elevated);
+  color: var(--text-primary);
+  font-size: 0.825rem;
+  font-weight: 600;
+}
+
+.filter-toggle-btn:hover,
+.secondary-pill-btn:hover {
+  border-color: var(--border-strong);
+  background-color: var(--bg-hover);
+}
+
+.filter-toggle-btn[aria-pressed="true"] {
+  background-color: var(--accent-primary);
+  border-color: var(--accent-primary);
+  color: var(--text-on-accent);
+}
+
+.active-filter-bar {
+  max-width: var(--container-max);
+  width: calc(100% - 3.5rem);
+  margin: 1rem auto 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.active-filter-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0.55rem 0.35rem 0.9rem;
+  border-radius: var(--radius-pill);
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--accent-primary);
+  color: var(--text-primary);
+  font-size: 0.825rem;
+  font-weight: 600;
+}
+
+#clear-member-filter-btn {
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-pill);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+  line-height: 1;
+  color: var(--text-muted);
+}
+
+#clear-member-filter-btn:hover {
+  background-color: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.role-badge.admin {
+  background-color: rgba(176, 55, 166, 0.14);
+  color: var(--accent-pop);
+  border: 1px solid rgba(176, 55, 166, 0.3);
+}
+
+/* Members Directory Modal */
+dialog#members-modal {
+  width: min(560px, calc(100% - 2rem));
+  margin: auto;
+  padding: 0;
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+}
+
+dialog#members-modal::backdrop {
+  background-color: rgba(25, 25, 25, 0.45);
+}
+
+.members-modal-content {
+  padding: 1.5rem;
+}
+
+.members-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+  padding-bottom: 0.85rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.members-subtitle {
+  margin-top: 0.25rem;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+#close-members-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-pill);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.35rem;
+  line-height: 1;
+  color: var(--text-muted);
+}
+
+#close-members-btn:hover {
+  background-color: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.members-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.member-row {
+  width: 100%;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.85rem 1rem;
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.member-row:hover {
+  border-color: var(--accent-primary);
+  transform: translateY(-1px);
+}
+
+.member-row.is-admin {
+  border-color: rgba(176, 55, 166, 0.45);
+}
+
+.member-row-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.member-identity {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.member-name {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.member-email {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.member-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.member-stat-chip {
+  padding: 0.15rem 0.5rem;
+  border-radius: var(--radius-pill);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+}
+
 /* 3-Column CSS Grid Kanban Board
    minmax(0, 1fr) prevents long issue titles from stretching one column wider than others. */
 .kanban-board {
@@ -792,6 +1033,51 @@ a:hover {
   color: var(--priority-low);
   border-color: rgba(47, 110, 8, 0.3);
   background-color: rgba(135, 230, 75, 0.22);
+}
+
+.issue-id {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.issue-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  padding-top: 0.55rem;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.issue-action-btn {
+  padding: 0.32rem 0.7rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.issue-action-btn:hover {
+  border-color: var(--accent-primary);
+  background-color: var(--accent-primary);
+  color: var(--text-on-accent);
+}
+
+.issue-action-btn[data-action="delete"] {
+  margin-left: auto;
+  color: var(--danger-text);
+  border-color: var(--danger-border);
+  background-color: var(--danger-bg);
+}
+
+.issue-action-btn[data-action="delete"]:hover {
+  border-color: var(--priority-high);
+  background-color: var(--priority-high);
+  color: #FFFFFF;
 }
 
 /* 8. Create Issue Modal (<dialog id="issue-modal">) */

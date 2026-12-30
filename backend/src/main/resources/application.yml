@@ -1,0 +1,30 @@
+spring:
+  application:
+    name: sprintpulse-backend
+
+  datasource:
+    # Read database credentials strictly from environment variables so secrets
+    # are never committed to source control.
+    url: ${SPRING_DATASOURCE_URL}
+    username: ${SPRING_DATASOURCE_USERNAME}
+    password: ${SPRING_DATASOURCE_PASSWORD}
+
+  jpa:
+    hibernate:
+      # Auto-updates schema tables during local development; switch to 'validate'
+      # with migrations (Flyway/Liquibase) before production deployments.
+      ddl-auto: update
+    show-sql: true
+    # Disable Open Session in View so database connections are not held open
+    # across HTTP serialization; forces explicit fetching in the service layer.
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+
+app:
+  jwt:
+    # Base64-encoded HMAC secret supplied strictly via environment variable.
+    secret: ${JWT_SECRET}
+    # Defaults to 24 hours (86400000 ms) when JWT_EXPIRATION_MS is not set.
+    expiration-ms: ${JWT_EXPIRATION_MS:86400000}
