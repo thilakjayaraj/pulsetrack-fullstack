@@ -1,8 +1,10 @@
-# SprintPulse — Full-Stack Multi-User Sprint & Issue Tracker
+# SprintPulse — Single-Tenant Internal Team Sprint & Issue Tracker
 
 > **Track. Solve. Move.**
 
-A full-stack, multi-user Kanban **Sprint & Issue Tracker** built with **Java**, **Spring Boot 3**, **Spring Security (JWT + BCrypt)**, **PostgreSQL**, and a **Vanilla JavaScript SPA**.
+A single-tenant, internal team Kanban **Sprint & Issue Tracker** built with **Java**, **Spring Boot 3.4.3**, **Spring Security (JWT + BCrypt)**, **PostgreSQL**, and a **Vanilla JavaScript SPA**.
+
+In **v1.0**, all registered users share one workspace and board with `ADMIN` oversight and `USER` ownership rules. Full multi-tenant SaaS isolation (`companies`, invite codes, and team-level isolation) is scoped for the **v2.0 Roadmap**.
 
 ---
 
